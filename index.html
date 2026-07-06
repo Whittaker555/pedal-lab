@@ -67,9 +67,10 @@
         <p class="kicker">AN INTERACTIVE CIRCUIT · HEADPHONES ON</p>
         <h1 class="hero-title"><span>GREEN</span><span>SCREAMER</span></h1>
         <p class="hero-lede">A tiny green circuit taught the electric guitar to growl
-        <em>politely</em>. This is a guided ride through it — four stages, eleven parts,
-        real audio. <strong>Scroll, and you travel down the wire: what you hear is
-        exactly where you are in the circuit.</strong></p>
+        <em>politely</em>. This is a guided build of it — four stages, eleven parts,
+        real audio, no solder. <strong>Scroll, and you travel down the wire; place each
+        stage's parts when you arrive. What you hear is exactly what you've built,
+        exactly where you're standing.</strong></p>
         <div class="hero-cta">
           <button class="btn-power" id="heroPlay">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>
@@ -119,12 +120,20 @@
       <header class="ch-head">
         <p class="kicker"><b class="ch-no">02</b> STAGE 1 · BUFFER <span class="stage-lamp" data-lamp="buffer"><i></i>waiting for you</span></p>
         <h2>The bodyguard</h2>
-        <p class="lede">The moment you arrived, this stage dropped into the live signal —
-        and it sounds <em>exactly the same</em>. That's the achievement. Four parts just
-        solved three invisible problems: DC is stopped at the door, the wave gets a
-        man-made sea level of 4.5&nbsp;V to swing around, and a transistor re-issues the
-        whisper with two hundred times the current behind it. Same voice, new muscle.</p>
+        <p class="lede">Your first build. Four parts, three invisible problems: DC must
+        be stopped at the door, the wave needs a man-made sea level of 4.5&nbsp;V to
+        swing around, and the whisper needs two hundred times more current behind it
+        before the violence downstream. <em>Place the parts in signal order</em> — the
+        same order the electrons meet them — and listen for what changes.
+        Spoiler: nothing. That's the achievement.</p>
       </header>
+      <div class="build">
+        <div class="build-bin" data-bin="buffer" role="group" aria-label="Parts bin — buffer stage"></div>
+        <figure class="lab build-board" data-schematic="buffer">
+          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">click the glowing part to place it</span></figcaption>
+        </figure>
+        <div class="stage-now" data-now="buffer" hidden></div>
+      </div>
       <div class="lab-duo">
         <figure class="lab">
           <figcaption class="lab-tag"><i class="probe-dot"></i>PROBE · AFTER THE BUFFER <span class="lab-note">same wave — that's the point</span></figcaption>
@@ -145,12 +154,19 @@
       <header class="ch-head">
         <p class="kicker"><b class="ch-no">03</b> STAGE 2 · SOFT CLIP <span class="stage-lamp" data-lamp="clip"><i></i>waiting for you</span></p>
         <h2>Controlled disappointment</h2>
-        <p class="lede">There's the growl. An op-amp amplifies the wave up to
-        <em>forty times</em> — then two diodes in its feedback loop quietly refuse to
-        pass anything taller than ±0.6&nbsp;V. Quiet middles amplified, loud tips
-        surrendered. Rounded shoulders, not chopped heads: <em>warmth, not buzz</em>.
-        Turn the drive and watch the curve eat the wave.</p>
+        <p class="lede">Build this one and you get the growl. An op-amp amplifies the
+        wave up to <em>forty times</em> — then two diodes in its feedback loop quietly
+        refuse to pass anything taller than ±0.6&nbsp;V. Quiet middles amplified, loud
+        tips surrendered. Rounded shoulders, not chopped heads: <em>warmth, not
+        buzz</em>. Wire it up, then turn the drive and watch the curve eat the wave.</p>
       </header>
+      <div class="build">
+        <div class="build-bin" data-bin="clip" role="group" aria-label="Parts bin — soft clip stage"></div>
+        <figure class="lab build-board" data-schematic="clip">
+          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">the diodes arc over the op-amp — that loop is the whole trick</span></figcaption>
+        </figure>
+        <div class="stage-now" data-now="clip" hidden></div>
+      </div>
       <div class="clip-lab">
         <figure class="lab">
           <figcaption class="lab-tag"><i class="probe-dot"></i>IN · from the buffer</figcaption>
@@ -191,8 +207,16 @@
         <p class="lede">Clipping manufactures brand-new high harmonics — sharp corners
         <em>are</em> high frequencies — and some of them are fizzy trash. One resistor and
         one capacitor run a race against time: slow wiggles pass, fast ones drain to
-        ground. The knob moves the line between <em>keeper</em> and <em>gone</em>.</p>
+        ground. The knob moves the line between <em>keeper</em> and <em>gone</em>.
+        Two parts. Place them.</p>
       </header>
+      <div class="build">
+        <div class="build-bin" data-bin="tone" role="group" aria-label="Parts bin — tone stage"></div>
+        <figure class="lab build-board" data-schematic="tone">
+          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">R stands guard, C is the drain</span></figcaption>
+        </figure>
+        <div class="stage-now" data-now="tone" hidden></div>
+      </div>
       <figure class="lab">
         <figcaption class="lab-tag"><i class="probe-dot"></i>SPECTRUM · AFTER THE TONE STAGE <span class="lab-note">everything right of the corner is draining away</span></figcaption>
         <canvas class="viz viz-tall" data-viz="spectrum" data-probe="tone"></canvas>
@@ -215,11 +239,19 @@
       <header class="ch-head">
         <p class="kicker"><b class="ch-no">05</b> STAGE 4 · LEVEL <span class="stage-lamp" data-lamp="level"><i></i>waiting for you</span></p>
         <h2>The handshake</h2>
-        <p class="lede">Build complete. The last pot divides the roar down to taste and
-        hands it to your amp. Now do what players do: <em>stomp it</em>. The dry whisper
-        and the finished growl, one footswitch apart — same wave underneath, taller,
-        rounder, and missing exactly the fizz you drained.</p>
+        <p class="lede">One part left in the bin. The last pot divides the roar down to
+        taste and hands it to your amp. Place it, then do what players do:
+        <em>stomp it</em>. The dry whisper and the finished growl, one footswitch
+        apart — same wave underneath, taller, rounder, and missing exactly the fizz
+        you drained.</p>
       </header>
+      <div class="build">
+        <div class="build-bin" data-bin="level" role="group" aria-label="Parts bin — level stage"></div>
+        <figure class="lab build-board" data-schematic="level">
+          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">one pot between you and the neighbours</span></figcaption>
+        </figure>
+        <div class="stage-now" data-now="level" hidden></div>
+      </div>
       <figure class="lab">
         <figcaption class="lab-tag"><i class="probe-dot"></i>A/B · <span class="ab-dry">dry input</span> vs <span class="ab-wet">output jack</span></figcaption>
         <canvas class="viz viz-tall" data-viz="ab"></canvas>
@@ -242,9 +274,19 @@
       <header class="ch-head">
         <p class="kicker"><b class="ch-no">06</b> THE OUTPUT JACK</p>
         <h2>Now abuse it</h2>
-        <p class="lede">The whole circuit is yours — every knob live, every stage
-        probeable. This is where understanding turns into taste.</p>
+        <p class="lede">The whole circuit, end to end — every knob live, every part you
+        placed. Click a probe point on the board to listen anywhere along the wire.
+        This is where understanding turns into taste.</p>
       </header>
+      <figure class="lab build-board full-wrap">
+        <figcaption class="lab-tag">THE WHOLE CIRCUIT <span class="lab-note">click a probe ◉ to listen at that point</span></figcaption>
+        <div class="full-scroll" id="fullCircuit"></div>
+      </figure>
+      <div class="play-buildbar">
+        <span class="build-status" id="buildStatus"></span>
+        <button class="btn-ghost" id="autoBuildBtn">auto-build the rest ✦</button>
+        <button class="btn-ghost" id="resetBuildBtn">reset the build</button>
+      </div>
       <div class="play-grid">
         <div class="play-pedal" id="playPedal"></div>
         <div class="play-bench">

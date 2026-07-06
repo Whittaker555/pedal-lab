@@ -607,9 +607,164 @@ svg text.dg-fam-t { fill: var(--grn-hi); font-family: var(--mono); font-size: 9.
   .ch { padding: 9vh 0 8vh; }
 }
 
+/* ============================================================
+   THE BUILD — bins, schematic strips, placement
+   ============================================================ */
+.build { margin: 0 0 30px; }
+
+/* parts bin */
+.build-bin { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.bin-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(12, 18, 13, 0.7); cursor: pointer;
+  border: 1px solid var(--line-soft); border-radius: 11px; padding: 8px 12px;
+  text-align: left; transition: border-color 0.2s, opacity 0.2s, box-shadow 0.2s;
+}
+.bin-chip .bc-sym { width: 42px; color: var(--dim); flex: none; }
+.bin-chip .bc-sym svg { display: block; width: 100%; }
+.bin-chip .bc-txt { display: grid; line-height: 1.25; }
+.bin-chip .bc-txt b { font-family: var(--disp); font-weight: 750; font-size: 13.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+.bin-chip .bc-txt i { font-family: var(--mono); font-style: normal; font-size: 10px; color: var(--dim); }
+.bc-state { font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; }
+.bc-state.ok { color: var(--phos); }
+.bc-state.go { color: var(--amber); }
+.bin-chip.next {
+  border-color: rgba(255, 187, 94, 0.55);
+  animation: chipglow 1.5s ease-in-out infinite;
+}
+.bin-chip.next .bc-sym { color: var(--amber); }
+@keyframes chipglow {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 187, 94, 0); }
+  50% { box-shadow: 0 0 18px rgba(255, 187, 94, 0.35); }
+}
+.bin-chip.locked { opacity: 0.45; }
+.bin-chip.locked:hover { opacity: 0.8; }
+.bin-chip.placed { border-color: rgba(111, 255, 159, 0.28); }
+.bin-chip.placed .bc-sym { color: var(--grn-hi); }
+.bin-auto, .bin-done {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.1em;
+  padding: 9px 13px; border-radius: 9px; margin-left: auto;
+}
+.bin-auto { color: var(--faint); background: transparent; border: 1px dashed var(--line); cursor: pointer; }
+.bin-auto:hover { color: var(--amber); border-color: rgba(255, 187, 94, 0.4); }
+.bin-done { color: var(--phos); border: 1px solid rgba(111, 255, 159, 0.25); }
+
+/* the board itself — perfboard dots behind the copper */
+.build-board {
+  background:
+    radial-gradient(rgba(139, 255, 178, 0.075) 1.1px, transparent 1.6px),
+    linear-gradient(180deg, var(--panel-2), var(--panel));
+  background-size: 16px 16px, 100% 100%;
+}
+.build-board svg.sch { display: block; width: 100%; height: auto; }
+.full-scroll { overflow-x: auto; }
+.full-scroll svg.sch { min-width: 880px; }
+
+/* copper + silkscreen */
+.sch-trace { stroke: #77836f; stroke-width: 2; fill: none; }
+.sch-trace.thin { stroke-width: 1.5; }
+.sch-trace.main { stroke: #8a967f; stroke-width: 2.4; }
+.sch-rail { stroke: var(--amber-soft); stroke-width: 1.8; }
+.sch-rail-label, .sch-io, .sch-zone-name, .slot-label, .sch-chiptext {
+  font-family: var(--mono); fill: var(--dim); font-size: 11px;
+}
+.sch-rail-label { fill: var(--amber); font-size: 10px; letter-spacing: 0.08em; }
+.sch-io { fill: var(--faint); font-size: 10.5px; letter-spacing: 0.14em; }
+.sch-gnd { stroke: #77836f; stroke-width: 1.8; fill: none; }
+.sch-solder { fill: #9aa78d; }
+.sch-node { fill: var(--phos); filter: drop-shadow(0 0 4px rgba(111, 255, 159, 0.6)); }
+.sch-jack { fill: none; stroke: #8a967f; stroke-width: 2; }
+.sch-chiptext { font-size: 7px; fill: var(--cream); }
+
+/* animated current — only when built, reached AND playing */
+.sch-flow {
+  stroke: var(--phos); stroke-width: 2.6; fill: none;
+  stroke-dasharray: 4 10; stroke-linecap: round;
+  opacity: 0; transition: opacity 0.5s;
+  filter: drop-shadow(0 0 5px rgba(111, 255, 159, 0.7));
+}
+.sch-flow.on { opacity: 0.4; }
+body.playing .sch-flow.on { opacity: 0.95; animation: schflow 0.7s linear infinite; }
+@keyframes schflow { to { stroke-dashoffset: -14; } }
+
+/* slots */
+.slot { cursor: pointer; outline-offset: 3px; }
+.slot .slot-box {
+  fill: rgba(7, 11, 8, 0.55);
+  stroke: rgba(255, 187, 94, 0.4); stroke-width: 1.3; stroke-dasharray: 5 4;
+  transition: stroke 0.25s, fill 0.25s;
+}
+.slot .sch-sym { color: rgba(147, 160, 143, 0.4); transition: color 0.25s; }
+.slot .slot-label { fill: var(--faint); font-size: 10.5px; transition: fill 0.25s; }
+.slot:hover .slot-box { stroke: var(--amber); }
+.slot.hint .slot-box { stroke: var(--amber); animation: slotpulse 1.5s ease-in-out infinite; }
+.slot.hint .sch-sym { color: rgba(255, 187, 94, 0.55); }
+@keyframes slotpulse {
+  0%, 100% { fill: rgba(7, 11, 8, 0.55); }
+  50% { fill: rgba(255, 187, 94, 0.12); }
+}
+.slot.filled .slot-box {
+  stroke: rgba(111, 255, 159, 0.4); stroke-dasharray: none;
+  fill: rgba(111, 255, 159, 0.05);
+}
+.slot.filled .sch-sym {
+  color: var(--phos);
+  filter: drop-shadow(0 0 4px rgba(111, 255, 159, 0.55));
+  animation: slotpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.slot.filled .slot-label { fill: var(--cream); }
+@keyframes slotpop { 0% { transform: scale(0.6); } }
+.slot.filled:hover .slot-box { stroke: var(--phos); }
+
+/* playground zones + probes */
+.sch-zone-box { fill: none; stroke: var(--line-soft); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.sch-zone.built .sch-zone-box { stroke: rgba(111, 255, 159, 0.3); stroke-dasharray: none; }
+.sch-zone.live .sch-zone-box { stroke: rgba(111, 255, 159, 0.55); }
+.sch-zone-name { font-size: 9.5px; letter-spacing: 0.14em; fill: var(--faint); }
+.sch-zone.built .sch-zone-name { fill: var(--phos); }
+.sch-probe { cursor: pointer; outline-offset: 3px; }
+.sch-probe-ring { fill: rgba(7, 11, 8, 0.7); stroke: var(--dim); stroke-width: 1.4; transition: stroke 0.2s; }
+.sch-probe-dot { fill: var(--dim); transition: fill 0.2s; }
+.sch-probe:hover .sch-probe-ring { stroke: var(--cream); }
+.sch-probe.on .sch-probe-ring { stroke: var(--phos); filter: drop-shadow(0 0 6px rgba(111, 255, 159, 0.7)); }
+.sch-probe.on .sch-probe-dot { fill: var(--phos); }
+
+/* the ⚡ reveal when a stage completes */
+.stage-now {
+  margin-top: 16px; padding: 16px 20px;
+  border: 1px solid rgba(255, 187, 94, 0.3); border-left: 3px solid var(--amber);
+  border-radius: 0 12px 12px 0;
+  background: rgba(24, 18, 8, 0.45);
+}
+.stage-now b {
+  display: block; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: 0.2em; color: var(--amber); text-transform: uppercase; margin-bottom: 8px;
+}
+.stage-now p { margin: 0; font-size: 16px; color: #d3cfbc; }
+.stage-now.pop { animation: nowpop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes nowpop { 0% { opacity: 0; transform: translateY(10px); } }
+
+/* stage lamp when it's waiting for parts */
+.stage-lamp.ready { color: var(--amber); border-color: rgba(255, 187, 94, 0.45); }
+.stage-lamp.ready i { background: var(--amber); box-shadow: 0 0 8px rgba(255, 187, 94, 0.8); }
+
+/* drawer flash when opened from the board */
+.part.flash { animation: partflash 1.2s ease-out; }
+@keyframes partflash {
+  0%, 30% { border-color: var(--amber); box-shadow: 0 0 22px rgba(255, 187, 94, 0.25); }
+}
+
+/* playground build bar */
+.play-buildbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin: -6px 0 34px;
+}
+.build-status { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; color: var(--dim); }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero-pedal .pedal { animation: none; }
   .hero-copy > *, .hero-pedal { animation-duration: 0.01s; animation-delay: 0s; }
   .dk-play.nudge, .scroll-cue span { animation: none; }
+  .bin-chip.next, .slot.hint .slot-box, body.playing .sch-flow.on { animation: none; }
 }

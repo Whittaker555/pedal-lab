@@ -15,6 +15,7 @@ import { CATALOG, SYMBOLS } from "../catalog.js";
 import { DIAGRAMS } from "../diagrams.js";
 import { makeKnob, buildPedal, fmtKnob } from "./pedal.js";
 import { createViz } from "./viz.js";
+import { renderStrip, renderFullCircuit, paintSchematic } from "./schematic.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -31,6 +32,12 @@ const state = {
   source: "riff",
   probe: "out",
 };
+
+// the build: which parts are on the board, which stages complete.
+// A stage is AUDIBLE only when it's built AND the reader stands at
+// or past its chapter — building is the ritual, scroll is the probe.
+const placed = new Set();
+const built = new Set();
 PEDAL.knobs.forEach((k) => (state.knobs[k.id] = k.value));
 // tour default: enough output to feel it, not enough to worry the
 // output-protection watchdog while the riff loops unattended
@@ -130,6 +137,7 @@ mountPedal("#playPedal");
 
 function paintTransport() {
   const playing = engine.playing;
+  document.body.classList.toggle("playing", playing);
   $("#dockPlay").classList.toggle("playing", playing);
   $("#dockPlayIcon").setAttribute("d", playing ? "M3 3h10v10H3z" : "M4 2l10 6-10 6z");
   const hero = $("#heroPlay");
@@ -186,50 +194,76 @@ setBypass(false);
 const chapters = $$("main .ch");
 const stageOfChapter = new Map(chapters.map((el) => [el, el.dataset.stage || null]));
 const visible = new Map();
+let reachedPrefix = new Set();
+let hereNode = null;
 
-function applyStages() {
-  // deepest visible chapter wins; every stage at or above it is live
+function applyScroll() {
   let deepest = -1;
   chapters.forEach((el, i) => { if (visible.get(el)) deepest = i; });
-  const want = new Set();
+  reachedPrefix = new Set();
   for (let i = 0; i <= deepest; i++) {
     const st = stageOfChapter.get(chapters[i]);
-    if (st) want.add(st);
+    if (st) reachedPrefix.add(st);
   }
-  // playground = everything on
   if (deepest >= 0 && chapters[deepest].dataset.ch === "play")
-    STAGE_ORDER.forEach((s) => want.add(s));
+    STAGE_ORDER.forEach((s) => reachedPrefix.add(s));
+  hereNode = deepest >= 0 ? chapters[deepest].dataset.node : null;
+  chapters.forEach((el, i) => el.classList.toggle("is-reached", i <= deepest));
+  syncAudio();
+}
 
+// audible = built ∩ reached — you hear what you've made, where you stand
+function syncAudio() {
   for (const sid of STAGE_ORDER) {
-    const on = want.has(sid);
-    if (state.stagesOn.has(sid) === on) continue;
-    on ? state.stagesOn.add(sid) : state.stagesOn.delete(sid);
-    engine.setStage(sid, on);
-    const lamp = $(`.stage-lamp[data-lamp="${sid}"]`);
-    if (lamp) {
-      lamp.classList.toggle("live", on);
-      lamp.querySelector("i").nextSibling.textContent = on ? "STAGE LIVE" : "waiting for you";
+    const on = built.has(sid) && reachedPrefix.has(sid);
+    if (state.stagesOn.has(sid) !== on) {
+      on ? state.stagesOn.add(sid) : state.stagesOn.delete(sid);
+      engine.setStage(sid, on);
     }
   }
+  paintStageStates();
+}
 
-  // dock map: lit = powered, here = where you are
-  const hereNode = deepest >= 0 ? chapters[deepest].dataset.node : null;
-  const reachedNodes = new Set(["in"]);
-  state.stagesOn.forEach((s) => reachedNodes.add(s));
-  if (hereNode === "out") reachedNodes.add("out");
+function paintStageStates() {
+  for (const stage of PEDAL.stages) {
+    const sid = stage.id;
+    const lamp = $(`.stage-lamp[data-lamp="${sid}"]`);
+    if (!lamp) continue;
+    const audible = state.stagesOn.has(sid);
+    const isBuilt = built.has(sid);
+    const n = stage.slots.filter((sl) => placed.has(sl.id)).length;
+    lamp.classList.toggle("live", audible);
+    lamp.classList.toggle("ready", !isBuilt && reachedPrefix.has(sid));
+    lamp.querySelector("i").nextSibling.textContent = audible
+      ? "STAGE LIVE"
+      : isBuilt
+        ? "built · upstream of you"
+        : reachedPrefix.has(sid)
+          ? `place its parts — ${n}/${stage.slots.length}`
+          : n
+            ? `${n}/${stage.slots.length} placed`
+            : "waiting for you";
+  }
+
+  // dock map: lit = in the audible path, here = where you are
+  const litNodes = new Set(["in"]);
+  state.stagesOn.forEach((s) => litNodes.add(s));
+  if (hereNode === "out" && STAGE_ORDER.every((s) => state.stagesOn.has(s)))
+    litNodes.add("out");
   $$("#dockMap li").forEach((li) => {
     const btn = li.querySelector("button");
-    li.classList.toggle("lit", reachedNodes.has(btn.dataset.node));
+    li.classList.toggle("lit", litNodes.has(btn.dataset.node));
     li.classList.toggle("here", btn.dataset.node === hereNode);
   });
 
-  chapters.forEach((el, i) => el.classList.toggle("is-reached", i <= deepest));
+  paintBoards();
+  paintBuildBar();
 }
 
 const chObserver = new IntersectionObserver(
   (entries) => {
     entries.forEach((e) => visible.set(e.target, e.isIntersecting));
-    applyStages();
+    applyScroll();
   },
   { rootMargin: "-30% 0px -30% 0px" }
 );
@@ -262,7 +296,7 @@ function partDrawer(slot) {
         </div>
       </div></div>`
     : "";
-  return `<details class="part">
+  return `<details class="part" data-drawer="${slot.id}">
     <summary>
       <span class="part-sym"><svg viewBox="0 0 64 40" aria-hidden="true">${SYMBOLS[part.sym]}</svg></span>
       <span class="part-id">
@@ -286,6 +320,182 @@ $$(".dg-host").forEach((host) => {
   const d = DIAGRAMS[host.dataset.diagram];
   if (d) host.innerHTML = d;
 });
+
+// ============================================================
+// THE BUILD — bins, schematic strips, placement
+// ============================================================
+
+const stageById = (sid) => PEDAL.stages.find((s) => s.id === sid);
+const stageOfSlot = (slotId) =>
+  PEDAL.stages.find((s) => s.slots.some((sl) => sl.id === slotId));
+const nextSlotOf = (stage) => {
+  const sl = stage.slots.find((s) => !placed.has(s.id));
+  return sl ? sl.id : null;
+};
+const totalParts = PEDAL.stages.reduce((n, s) => n + s.slots.length, 0);
+
+// schematic strips into each chapter, the full board into the playground
+$$("[data-schematic]").forEach((host) => {
+  const stage = stageById(host.dataset.schematic);
+  if (stage) host.insertAdjacentHTML("beforeend", renderStrip(stage));
+});
+const fullHost = $("#fullCircuit");
+if (fullHost) fullHost.innerHTML = renderFullCircuit(PEDAL);
+
+// the "now you hear it" reveals, straight from pedals.js
+$$(".stage-now").forEach((el) => {
+  const stage = stageById(el.dataset.now);
+  if (stage)
+    el.innerHTML = `<b>⚡ now you hear it</b><p>${stage.now}</p>`;
+});
+
+function renderBins() {
+  for (const stage of PEDAL.stages) {
+    const host = $(`[data-bin="${stage.id}"]`);
+    if (!host) continue;
+    const nextId = nextSlotOf(stage);
+    host.innerHTML =
+      stage.slots
+        .map((slot) => {
+          const part = CATALOG[slot.part];
+          const isPlaced = placed.has(slot.id);
+          const cls = isPlaced ? "placed" : slot.id === nextId ? "next" : "locked";
+          return `<button class="bin-chip ${cls}" data-chip="${slot.id}"
+              aria-label="${part.name} ${slot.value}${isPlaced ? ", on the board — open its story" : slot.id === nextId ? ", up next — place it" : ", later in this stage"}">
+            <span class="bc-sym"><svg viewBox="0 0 64 40" aria-hidden="true">${SYMBOLS[part.sym]}</svg></span>
+            <span class="bc-txt"><b>${part.name}</b><i>${slot.value}</i></span>
+            ${isPlaced ? `<span class="bc-state ok">✓</span>` : slot.id === nextId ? `<span class="bc-state go">place ▸</span>` : ""}
+          </button>`;
+        })
+        .join("") +
+      (built.has(stage.id)
+        ? `<span class="bin-done">stage complete</span>`
+        : `<button class="bin-auto" data-auto="${stage.id}">place all ✦</button>`);
+  }
+}
+
+function paintBoards() {
+  $$("[data-schematic]").forEach((host) => {
+    const stage = stageById(host.dataset.schematic);
+    paintSchematic(host, {
+      placed,
+      hintId: nextSlotOf(stage),
+      liveStages: state.stagesOn,
+      builtStages: built,
+    });
+  });
+  if (fullHost) {
+    const firstUnplaced = PEDAL.stages.map(nextSlotOf).find(Boolean) || null;
+    paintSchematic(fullHost, {
+      placed,
+      hintId: firstUnplaced,
+      liveStages: state.stagesOn,
+      builtStages: built,
+    });
+    $$(".sch-probe", fullHost).forEach((p) =>
+      p.classList.toggle("on", p.dataset.schprobe === state.probe));
+  }
+}
+
+function paintBuildBar() {
+  const el = $("#buildStatus");
+  if (!el) return;
+  const n = placed.size;
+  el.textContent =
+    n === totalParts
+      ? `${n}/${totalParts} parts placed — the circuit is complete`
+      : `${n}/${totalParts} parts placed — ${totalParts - n} still in the bin`;
+  $("#autoBuildBtn").hidden = n === totalParts;
+}
+
+function placeSlot(slotId) {
+  const stage = stageOfSlot(slotId);
+  if (!stage || placed.has(slotId)) return;
+  if (nextSlotOf(stage) !== slotId) return openDrawer(slotId); // read ahead instead
+  placed.add(slotId);
+  engine.bootstrap();
+  if (stage.slots.every((sl) => placed.has(sl.id))) {
+    built.add(stage.id);
+    const nowEl = $(`.stage-now[data-now="${stage.id}"]`);
+    if (nowEl) {
+      nowEl.hidden = false;
+      nowEl.classList.add("pop");
+    }
+    // let them HEAR the stage drop in, even before pressing play
+    if (!engine.playing) engine.strum();
+  }
+  renderBins();
+  syncAudio(); // repaints lamps, boards, dock, build bar
+}
+
+function openDrawer(slotId) {
+  const d = $(`details.part[data-drawer="${slotId}"]`);
+  if (!d) return;
+  d.open = true;
+  d.scrollIntoView({ behavior: "smooth", block: "center" });
+  d.classList.remove("flash");
+  void d.offsetWidth;
+  d.classList.add("flash");
+}
+
+function activateSlot(slotId) {
+  if (placed.has(slotId)) return openDrawer(slotId);
+  placeSlot(slotId);
+}
+
+let autoTimer = null;
+function autoBuild(stageIds) {
+  clearInterval(autoTimer);
+  autoTimer = setInterval(() => {
+    const sid = stageIds
+      .map(stageById)
+      .map(nextSlotOf)
+      .find(Boolean);
+    if (!sid) return clearInterval(autoTimer);
+    placeSlot(sid);
+  }, 300);
+}
+
+function resetBuild() {
+  clearInterval(autoTimer);
+  placed.clear();
+  built.clear();
+  $$(".stage-now").forEach((el) => { el.hidden = true; el.classList.remove("pop"); });
+  renderBins();
+  syncAudio();
+}
+
+// one delegate for chips, slots, probes and auto buttons
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-chip]");
+  if (chip) return activateSlot(chip.dataset.chip);
+  const slot = e.target.closest(".slot[data-slot]");
+  if (slot) {
+    // on the playground board, empty slots lead back to their chapter
+    if (slot.closest("#fullCircuit") && !placed.has(slot.dataset.slot)) {
+      const ch = $(`#ch-${slot.dataset.slotStage}`);
+      if (ch) ch.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    return activateSlot(slot.dataset.slot);
+  }
+  const probe = e.target.closest("[data-schprobe]");
+  if (probe) return setProbe(probe.dataset.schprobe);
+  const auto = e.target.closest("[data-auto]");
+  if (auto) return autoBuild([auto.dataset.auto]);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const t = e.target.closest("g[data-slot], g[data-schprobe]");
+  if (!t) return;
+  e.preventDefault();
+  t.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
+
+const autoAllBtn = $("#autoBuildBtn");
+if (autoAllBtn) autoAllBtn.addEventListener("click", () => autoBuild(STAGE_ORDER));
+const resetBtn = $("#resetBuildBtn");
+if (resetBtn) resetBtn.addEventListener("click", resetBuild);
 
 // tips → field-note cards. The first classic-lab tip talks about
 // the parts bin, which doesn't exist here — swap it for the tour.
@@ -352,18 +562,24 @@ const PROBE_LABELS = {
   tone: "PROBE · AFTER THE TONE STAGE",
   out: "PROBE · OUTPUT JACK",
 };
+function setProbe(p) {
+  state.probe = p;
+  $$("#probeStrip button").forEach((x) => x.classList.toggle("on", x.dataset.probe === p));
+  const lbl = $("#playProbeLbl");
+  if (lbl) lbl.textContent = PROBE_LABELS[p];
+  const scope = vizes.find((v) => v.el.id === "playScope");
+  const spec = vizes.find((v) => v.el.id === "playSpec");
+  if (scope) scope.probe = p;
+  if (spec) spec.probe = p;
+  if (fullHost)
+    $$(".sch-probe", fullHost).forEach((x) =>
+      x.classList.toggle("on", x.dataset.schprobe === p));
+}
 const probeStrip = $("#probeStrip");
 if (probeStrip)
   probeStrip.addEventListener("click", (e) => {
     const b = e.target.closest("[data-probe]");
-    if (!b) return;
-    state.probe = b.dataset.probe;
-    $$("#probeStrip button").forEach((x) => x.classList.toggle("on", x === b));
-    $("#playProbeLbl").textContent = PROBE_LABELS[state.probe];
-    const scope = vizes.find((v) => v.el.id === "playScope");
-    const spec = vizes.find((v) => v.el.id === "playSpec");
-    if (scope) scope.probe = state.probe;
-    if (spec) spec.probe = state.probe;
+    if (b) setProbe(b.dataset.probe);
   });
 
 // the playground spectrum only shows the corner when the probe
@@ -424,6 +640,7 @@ $("#protReset").addEventListener("click", async () => {
 
 paintEquations();
 paintTransport();
-applyStages();
+renderBins();
+applyScroll();
 
-window.__xp = { engine, state };
+window.__xp = { engine, state, placed, built };

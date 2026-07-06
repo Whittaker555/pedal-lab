@@ -3,11 +3,13 @@
 > **This branch is Design Study 01 — "ride the signal".**
 > `index.html` is a reimagined single-pedal experience built around the
 > Green Screamer: a scroll-driven tour where the page *is* the circuit.
-> Each chapter powers its stage into the live audio graph when you reach
-> it (and back out when you scroll above it), so what you hear is the
-> signal exactly where you're standing — input whisper → buffer → soft
-> clip (live transfer curve) → tone (live spectrum) → level (A/B stomp)
-> → a full playground with probeable stages. The other pedals are hidden
+> Each stage chapter carries a solder-free schematic strip and a parts
+> bin — you place the parts in signal order, and a stage only enters the
+> live audio once **you've built it and you're standing at or past it**
+> (scroll back up and downstream stages drop out again). Input whisper →
+> buffer → soft clip (live transfer curve) → tone (live spectrum) →
+> level (A/B stomp) → a playground with the full built circuit and
+> clickable probe points at every stage boundary. The other pedals are hidden
 > until this direction is signed off; the original multi-pedal workbench
 > is preserved unchanged at [`classic.html`](classic.html). The new UI
 > lives in `css/experience.css` + `js/xp/`, and reuses the same audio
