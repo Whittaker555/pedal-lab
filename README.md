@@ -1,5 +1,18 @@
 # Stompbox Lab
 
+> **This branch is Design Study 01 — "ride the signal".**
+> `index.html` is a reimagined single-pedal experience built around the
+> Green Screamer: a scroll-driven tour where the page *is* the circuit.
+> Each chapter powers its stage into the live audio graph when you reach
+> it (and back out when you scroll above it), so what you hear is the
+> signal exactly where you're standing — input whisper → buffer → soft
+> clip (live transfer curve) → tone (live spectrum) → level (A/B stomp)
+> → a full playground with probeable stages. The other pedals are hidden
+> until this direction is signed off; the original multi-pedal workbench
+> is preserved unchanged at [`classic.html`](classic.html). The new UI
+> lives in `css/experience.css` + `js/xp/`, and reuses the same audio
+> engine, pedal content and diagrams as the classic lab.
+
 A browser-based interactive lab for learning how guitar pedals work. Pick a
 pedal off the wall, drop its parts onto a virtual circuit board one at a
 time — in signal order — and hear each stage drop into the live audio as you
