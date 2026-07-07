@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN SCREAMER — 3D Circuit Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-mode="shelf">
+  <canvas id="stage3d"></canvas>
+
+  <div id="hud">
+    <header id="topbar">
+      <div class="brand panel">
+        <svg viewBox="0 0 34 34" class="brand-bolt"><path d="M19 2 L8 19 h7 L14 32 L26 14 h-8 Z" /></svg>
+        <div class="brand-text">GREEN<span>SCREAMER</span><em>CIRCUIT&nbsp;LAB</em></div>
+      </div>
+      <nav id="stepper" class="panel"></nav>
+      <div class="top-controls">
+        <div id="source-switch" class="panel seg"></div>
+        <button id="bypass" class="panel stomp">ENGAGED</button>
+        <button id="open-basics" class="panel icon-btn" title="Pedal basics">📖 BASICS</button>
+        <button id="open-settings" class="panel icon-btn" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div id="actionbar">
+      <div class="act-group" data-for="shelf">
+        <span class="act-hint">click the pedal to take it down · click the book for the basics</span>
+      </div>
+      <div class="act-group" data-for="bench">
+        <button id="act-dismantle" class="act-btn danger">⤓ DISMANTLE</button>
+        <button id="act-shelve" class="act-btn">PUT ON SHELF</button>
+      </div>
+      <div class="act-group" data-for="build">
+        <button id="act-back" class="act-btn">◀ STEP BACK</button>
+        <span id="build-step" class="act-step">STEP 0 / 11</span>
+        <button id="act-fwd" class="act-btn">STEP FORWARD ▶</button>
+        <button id="act-assemble" class="act-btn go" hidden>ASSEMBLE THE PEDAL →</button>
+      </div>
+    </div>
+
+    <div id="safety" class="panel" hidden>
+      <b>OUTPUT CUT</b> — the output level ran away, so the volume was pulled down
+      to protect your speakers and ears.
+      <button id="safety-restore" class="act-btn">RESTORE AUDIO</button>
+      <button id="safety-settings" class="act-btn">TUNE IN SETTINGS</button>
+    </div>
+
+    <aside id="dossier" class="panel" hidden>
+      <button id="dossier-close" aria-label="close">×</button>
+      <h3 id="dossier-title"></h3>
+      <div id="dossier-sub"></div>
+      <div id="dossier-tabs"></div>
+      <div id="dossier-body"></div>
+    </aside>
+
+    <div id="banner" hidden></div>
+    <div id="toast"></div>
+
+    <footer id="dock">
+      <section id="tray" class="panel">
+        <div class="tray-head">PARTS TRAY</div>
+        <div id="tray-cards"></div>
+      </section>
+      <section id="knobs" class="panel"></section>
+      <section id="scope-panel" class="panel">
+        <div id="probe-readout"><span class="pr-k">listening at</span><b id="probe-now">—</b></div>
+        <canvas id="scope"></canvas>
+      </section>
+    </footer>
+  </div>
+
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <button class="modal-close" data-close="settings" aria-label="close">×</button>
+      <h3>SETTINGS</h3>
+      <div class="set-section">AUDIO SAFETY</div>
+      <label class="set-row">
+        <span>Output limiter <em>catches loud peaks before the speakers</em></span>
+        <input type="checkbox" id="set-limiter" checked />
+      </label>
+      <label class="set-row">
+        <span>Auto-cut watchdog <em>mutes fast if the output runs away</em></span>
+        <input type="checkbox" id="set-autocut" checked />
+      </label>
+      <label class="set-row">
+        <span>Auto-cut threshold <em id="set-autocut-val">85%</em></span>
+        <input type="range" id="set-autocut-level" min="40" max="100" value="85" />
+      </label>
+      <div class="set-section">LEVELS</div>
+      <label class="set-row">
+        <span>Master volume <em id="set-volume-val">85%</em></span>
+        <input type="range" id="set-volume" min="0" max="100" value="85" />
+      </label>
+      <label class="set-row">
+        <span>DI input trim <em id="set-digain-val">80%</em></span>
+        <input type="range" id="set-digain" min="0" max="100" value="80" />
+      </label>
+      <div class="set-section">MONITORING</div>
+      <label class="set-row">
+        <span>Amp / cab simulation <em>speaker-cab EQ — a raw pedal into full-range speakers sounds harsher than into a guitar amp</em></span>
+        <input type="checkbox" id="set-ampsim" />
+      </label>
+      <div class="set-section">PROGRESS</div>
+      <div class="set-row">
+        <span>Build progress is saved in this browser automatically.</span>
+        <button id="set-reset" class="act-btn danger">RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="basics-modal" class="modal" hidden>
+    <div class="modal-card book panel">
+      <button class="modal-close" data-close="basics" aria-label="close">×</button>
+      <h3 id="basics-title">PEDAL BASICS</h3>
+      <div class="book-body">
+        <nav id="basics-nav"></nav>
+        <div id="basics-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="intro">
+    <div class="intro-inner">
+      <div class="intro-kicker">STOMPBOX LAB</div>
+      <h1>GREEN<br/>SCREAMER</h1>
+      <p class="intro-tag">a 3D circuit lab — one overdrive pedal, eleven parts, fully explorable</p>
+      <p class="intro-copy">
+        Take the pedal off the shelf, dismantle it, and rebuild it component
+        by component. Follow every copper trace, probe the signal on the scope
+        at five test points, and hear each stage join the circuit.
+      </p>
+      <button id="intro-start" class="btn-big">ENTER THE WORKSHOP</button>
+      <p class="intro-hint">headphones on · drag to orbit · scroll to zoom</p>
+    </div>
+  </div>
+
+  <div id="finale" hidden>
+    <div class="banner-card">
+      <div class="banner-kicker">BUILD COMPLETE</div>
+      <h2>THE CIRCUIT IS ALIVE</h2>
+      <ul id="finale-tips"></ul>
+      <button id="finale-play" class="btn-big">TAKE THE CONTROLS →</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
