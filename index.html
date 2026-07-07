@@ -1,343 +1,155 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Green Screamer — ride the signal</title>
-<meta name="description" content="An interactive tour of the overdrive circuit that taught guitars to growl. Scroll through the circuit — what you hear is where you are." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,300..900&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Sometype+Mono:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/experience.css" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='2' width='24' height='28' rx='4' fill='%2337a06b'/%3E%3Ccircle cx='16' cy='22' r='5' fill='%23091009'/%3E%3Ccircle cx='10' cy='9' r='3' fill='%23091009'/%3E%3Ccircle cx='22' cy='9' r='3' fill='%23091009'/%3E%3C/svg%3E" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN SCREAMER — 3D Circuit Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body data-mode="shelf">
+  <canvas id="stage3d"></canvas>
 
-<div class="grain" aria-hidden="true"></div>
+  <div id="hud">
+    <header id="topbar">
+      <div class="brand panel">
+        <svg viewBox="0 0 34 34" class="brand-bolt"><path d="M19 2 L8 19 h7 L14 32 L26 14 h-8 Z" /></svg>
+        <div class="brand-text">GREEN<span>SCREAMER</span><em>CIRCUIT&nbsp;LAB</em></div>
+      </div>
+      <nav id="stepper" class="panel"></nav>
+      <div class="top-controls">
+        <div id="source-switch" class="panel seg"></div>
+        <button id="bypass" class="panel stomp">ENGAGED</button>
+        <button id="open-basics" class="panel icon-btn" title="Pedal basics">📖 BASICS</button>
+        <button id="open-settings" class="panel icon-btn" title="Settings">⚙</button>
+      </div>
+    </header>
 
-<header class="hud">
-  <a class="hud-mark" href="#hero">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="3" width="28" height="34" rx="5"/><circle cx="20" cy="27" r="5.5"/><circle cx="13.5" cy="11" r="3.2"/><circle cx="26.5" cy="11" r="3.2"/></svg>
-    <span>PEDAL LAB <i>/</i> DESIGN STUDY 01</span>
-  </a>
-  <a class="hud-classic" href="classic.html" title="The original multi-pedal workbench">classic lab ↗</a>
-</header>
+    <div id="actionbar">
+      <div class="act-group" data-for="shelf">
+        <button id="act-takedown" class="act-btn go">TAKE IT DOWN ↓</button>
+        <span class="act-hint">…or click the pedal on the shelf · the green book covers the basics</span>
+      </div>
+      <div class="act-group" data-for="bench">
+        <button id="act-dismantle" class="act-btn danger">⤓ DISMANTLE</button>
+        <button id="act-shelve" class="act-btn">↥ PUT ON SHELF</button>
+      </div>
+      <div class="act-group" data-for="build">
+        <button id="act-back" class="act-btn">◀ STEP BACK</button>
+        <span id="build-step" class="act-step">STEP 0 / 11</span>
+        <button id="act-fwd" class="act-btn">STEP FORWARD ▶</button>
+        <button id="act-skip" class="act-btn" title="Place the remaining parts for you and put the pedal back together on the bench">SKIP BUILD ⏭</button>
+        <button id="act-assemble" class="act-btn go" hidden>ASSEMBLE THE PEDAL →</button>
+      </div>
+    </div>
 
-<!-- ================= transport dock ================= -->
-<nav class="dock" id="dock" aria-label="Transport and circuit map">
-  <button class="dk-play" id="dockPlay" aria-label="Play or stop the guitar">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path id="dockPlayIcon" d="M4 2l10 6-10 6z"/></svg>
-  </button>
-  <button class="dk-btn" id="dockStrum" aria-label="Strum one chord" title="Strum once">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2v12M8 2v12M13 2v12" stroke-width="1.6" fill="none"/><path d="M1 12L15 4" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-  </button>
-  <div class="dk-seg" id="dockSrc" role="group" aria-label="Sound source">
-    <button data-src="tone">tone</button>
-    <button data-src="pluck">pluck</button>
-    <button data-src="riff" class="on">riff</button>
+    <div id="safety" class="panel" hidden>
+      <b>OUTPUT CUT</b> — the output level ran away, so the volume was pulled down
+      to protect your speakers and ears.
+      <button id="safety-restore" class="act-btn">RESTORE AUDIO</button>
+      <button id="safety-settings" class="act-btn">TUNE IN SETTINGS</button>
+    </div>
+
+    <aside id="dossier" class="panel" hidden>
+      <button id="dossier-close" aria-label="close">×</button>
+      <h3 id="dossier-title"></h3>
+      <div id="dossier-sub"></div>
+      <div id="dossier-tabs"></div>
+      <div id="dossier-body"></div>
+    </aside>
+
+    <div id="banner" hidden></div>
+    <div id="toast"></div>
+
+    <footer id="dock">
+      <section id="tray" class="panel">
+        <div class="tray-head">PARTS TRAY</div>
+        <div id="tray-cards"></div>
+      </section>
+      <section id="knobs" class="panel"></section>
+      <section id="scope-panel" class="panel">
+        <div id="probe-readout"><span class="pr-k">listening at</span><b id="probe-now">—</b></div>
+        <canvas id="scope"></canvas>
+      </section>
+    </footer>
   </div>
-  <ol class="dk-map" id="dockMap" aria-label="Where you are in the circuit">
-    <li><button data-goto="ch-input"  data-node="in">IN</button></li>
-    <li><button data-goto="ch-buffer" data-node="buffer">BUF</button></li>
-    <li><button data-goto="ch-clip"   data-node="clip">CLIP</button></li>
-    <li><button data-goto="ch-tone"   data-node="tone">TONE</button></li>
-    <li><button data-goto="ch-level"  data-node="level">LVL</button></li>
-    <li><button data-goto="ch-play"   data-node="out">OUT</button></li>
-  </ol>
-  <button class="dk-stomp" id="dockStomp" aria-label="Bypass footswitch" title="True bypass — A/B against the dry signal">
-    <i class="dk-led on" id="dockLed"></i><span id="dockStompLbl">engaged</span>
-  </button>
-</nav>
 
-<div class="prot-banner" id="protBanner" hidden>
-  <span id="protMsg">output relay tripped — sound cut to protect your ears</span>
-  <button id="protReset">close relay</button>
-</div>
-
-<main class="tour">
-
-  <!-- ================= HERO ================= -->
-  <section class="ch ch-hero" id="hero" data-ch="hero">
-    <svg class="hero-bg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g class="hbg-grid"></g>
-      <path class="hbg-wave" id="hbgWave" d="" />
-    </svg>
-    <div class="ch-inner hero-grid">
-      <div class="hero-copy">
-        <p class="kicker">AN INTERACTIVE CIRCUIT · HEADPHONES ON</p>
-        <h1 class="hero-title"><span>GREEN</span><span>SCREAMER</span></h1>
-        <p class="hero-lede">A tiny green circuit taught the electric guitar to growl
-        <em>politely</em>. This is a guided build of it — four stages, eleven parts,
-        real audio, no solder. <strong>Scroll, and you travel down the wire; place each
-        stage's parts when you arrive. What you hear is exactly what you've built,
-        exactly where you're standing.</strong></p>
-        <div class="hero-cta">
-          <button class="btn-power" id="heroPlay">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>
-            POWER ON
-          </button>
-          <span class="hero-hint">then scroll — the tour starts at the input jack ↓</span>
-        </div>
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-card panel">
+      <button class="modal-close" data-close="settings" aria-label="close">×</button>
+      <h3>SETTINGS</h3>
+      <div class="set-section">AUDIO SAFETY</div>
+      <label class="set-row">
+        <span>Output limiter <em>catches loud peaks before the speakers</em></span>
+        <input type="checkbox" id="set-limiter" checked />
+      </label>
+      <label class="set-row">
+        <span>Auto-cut watchdog <em>mutes fast if the output runs away</em></span>
+        <input type="checkbox" id="set-autocut" checked />
+      </label>
+      <label class="set-row">
+        <span>Auto-cut threshold <em id="set-autocut-val">85%</em></span>
+        <input type="range" id="set-autocut-level" min="40" max="100" value="85" />
+      </label>
+      <div class="set-section">LEVELS</div>
+      <label class="set-row">
+        <span>Master volume <em id="set-volume-val">85%</em></span>
+        <input type="range" id="set-volume" min="0" max="100" value="85" />
+      </label>
+      <label class="set-row">
+        <span>DI input trim <em id="set-digain-val">80%</em></span>
+        <input type="range" id="set-digain" min="0" max="100" value="80" />
+      </label>
+      <div class="set-section">MONITORING</div>
+      <label class="set-row">
+        <span>Amp / cab simulation <em>speaker-cab EQ — a raw pedal into full-range speakers sounds harsher than into a guitar amp</em></span>
+        <input type="checkbox" id="set-ampsim" />
+      </label>
+      <div class="set-section">PROGRESS</div>
+      <div class="set-row">
+        <span>Build progress is saved in this browser automatically.</span>
+        <button id="set-reset" class="act-btn danger">RESET</button>
       </div>
-      <div class="hero-pedal" id="heroPedal"></div>
     </div>
-    <div class="scroll-cue" aria-hidden="true"><span></span></div>
-  </section>
+  </div>
 
-  <!-- ================= THE MAP · WHOLE CIRCUIT ================= -->
-  <section class="ch ch-wide ch-map" id="ch-map" data-ch="map">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker">THE MAP</p>
-        <h2>The whole ride, one board</h2>
-        <p class="lede">Four stages between two jacks — this is the entire Green
-        Screamer, end to end, and the road this tour walks. It starts empty. Each
-        chapter below zooms in on one stage and hands you its parts; as you place
-        them the slots fill in here, and the copper lights wherever the signal can
-        already flow. <em>Click any part or probe ◉ to travel straight to it.</em></p>
-      </header>
-      <figure class="lab build-board full-wrap">
-        <figcaption class="lab-tag">THE WHOLE CIRCUIT <span class="lab-note">your build, end to end — click anything to jump to its chapter</span></figcaption>
-        <div class="full-scroll" id="circuitMap"></div>
-      </figure>
+  <div id="basics-modal" class="modal" hidden>
+    <div class="modal-card book panel">
+      <button class="modal-close" data-close="basics" aria-label="close">×</button>
+      <h3 id="basics-title">PEDAL BASICS</h3>
+      <div class="book-body">
+        <nav id="basics-nav"></nav>
+        <div id="basics-content"></div>
+      </div>
     </div>
-  </section>
+  </div>
 
-  <!-- ================= CH 01 · INPUT ================= -->
-  <section class="ch" id="ch-input" data-ch="input" data-node="in">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">01</b> THE INPUT JACK</p>
-        <h2>The whisper</h2>
-        <p class="lede">Your pickups make almost nothing: a wiggling voltage about
-        <em>a tenth of a volt</em> tall. Every violent thing this pedal will do is done
-        to that whisper. Here it is, live — pick a source, or strum.</p>
-      </header>
-      <figure class="lab">
-        <figcaption class="lab-tag"><i class="probe-dot"></i>PROBE · INPUT JACK <span class="lab-note">the dry signal, untouched</span></figcaption>
-        <canvas class="viz" data-viz="scope" data-probe="in" data-ruler="mv"></canvas>
-      </figure>
-      <div class="ch-controls">
-        <div class="dk-seg big" id="chSrc" role="group" aria-label="Sound source">
-          <button data-src="tone">test tone</button>
-          <button data-src="pluck">pluck</button>
-          <button data-src="riff" class="on">riff</button>
-        </div>
-        <button class="btn-ghost" id="chStrum">strum ↯</button>
-      </div>
-      <aside class="fact-row">
-        <div class="fact"><b>~0.1 V</b><span>your guitar's entire voice</span></div>
-        <div class="fact"><b>9 V</b><span>the battery waiting up the wire</span></div>
-        <div class="fact"><b>4 stages</b><span>between this jack and your amp</span></div>
-      </aside>
+  <div id="intro">
+    <div class="intro-inner">
+      <div class="intro-kicker">STOMPBOX LAB</div>
+      <h1>GREEN<br/>SCREAMER</h1>
+      <p class="intro-tag">a 3D circuit lab — one overdrive pedal, eleven parts, fully explorable</p>
+      <p class="intro-copy">
+        Take the pedal off the shelf, dismantle it, and rebuild it component
+        by component. Follow every copper trace, probe the signal on the scope
+        at five test points, and hear each stage join the circuit.
+      </p>
+      <button id="intro-start" class="btn-big">ENTER THE WORKSHOP</button>
+      <p class="intro-hint">headphones on · drag to orbit · scroll to zoom</p>
     </div>
-  </section>
+  </div>
 
-  <!-- ================= CH 02 · BUFFER ================= -->
-  <section class="ch" id="ch-buffer" data-ch="buffer" data-node="buffer" data-stage="buffer">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">02</b> STAGE 1 · BUFFER <span class="stage-lamp" data-lamp="buffer"><i></i>waiting for you</span></p>
-        <h2>The bodyguard</h2>
-        <p class="lede">Your first build. Four parts, three invisible problems: DC must
-        be stopped at the door, the wave needs a man-made sea level of 4.5&nbsp;V to
-        swing around, and the whisper needs two hundred times more current behind it
-        before the violence downstream. <em>Place the parts in signal order</em> — the
-        same order the electrons meet them — and listen for what changes.
-        Spoiler: nothing. That's the achievement.</p>
-      </header>
-      <div class="build">
-        <div class="build-bin" data-bin="buffer" role="group" aria-label="Parts bin — buffer stage"></div>
-        <figure class="lab build-board" data-schematic="buffer">
-          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">click the glowing part to place it</span></figcaption>
-        </figure>
-        <div class="stage-now" data-now="buffer" hidden></div>
-      </div>
-      <div class="lab-duo">
-        <figure class="lab">
-          <figcaption class="lab-tag"><i class="probe-dot"></i>PROBE · AFTER THE BUFFER <span class="lab-note">same wave — that's the point</span></figcaption>
-          <canvas class="viz" data-viz="scope" data-probe="buffer"></canvas>
-        </figure>
-        <figure class="lab dg-panel">
-          <figcaption class="lab-tag">FIELD SKETCH · the 4.5 V perch</figcaption>
-          <div class="dg-host" data-diagram="divider-half"></div>
-        </figure>
-      </div>
-      <div class="parts" data-parts="buffer"></div>
+  <div id="finale" hidden>
+    <div class="banner-card">
+      <div class="banner-kicker">BUILD COMPLETE</div>
+      <h2>THE CIRCUIT IS ALIVE</h2>
+      <ul id="finale-tips"></ul>
+      <button id="finale-play" class="btn-big">TAKE THE CONTROLS →</button>
     </div>
-  </section>
+  </div>
 
-  <!-- ================= CH 03 · SOFT CLIP ================= -->
-  <section class="ch ch-wide" id="ch-clip" data-ch="clip" data-node="clip" data-stage="clip">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">03</b> STAGE 2 · SOFT CLIP <span class="stage-lamp" data-lamp="clip"><i></i>waiting for you</span></p>
-        <h2>Controlled disappointment</h2>
-        <p class="lede">Build this one and you get the growl. An op-amp amplifies the
-        wave up to <em>forty times</em> — then two diodes in its feedback loop quietly
-        refuse to pass anything taller than ±0.6&nbsp;V. Quiet middles amplified, loud
-        tips surrendered. Rounded shoulders, not chopped heads: <em>warmth, not
-        buzz</em>. Wire it up, then turn the drive and watch the curve eat the wave.</p>
-      </header>
-      <div class="build">
-        <div class="build-bin" data-bin="clip" role="group" aria-label="Parts bin — soft clip stage"></div>
-        <figure class="lab build-board" data-schematic="clip">
-          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">the diodes arc over the op-amp — that loop is the whole trick</span></figcaption>
-        </figure>
-        <div class="stage-now" data-now="clip" hidden></div>
-      </div>
-      <div class="clip-lab">
-        <figure class="lab">
-          <figcaption class="lab-tag"><i class="probe-dot"></i>IN · from the buffer</figcaption>
-          <canvas class="viz" data-viz="scope" data-probe="buffer"></canvas>
-        </figure>
-        <figure class="lab lab-curve">
-          <figcaption class="lab-tag">THE TRANSFER CURVE <span class="lab-note">in → out, one glance</span></figcaption>
-          <canvas class="viz" data-viz="curve"></canvas>
-          <div class="diode-pair" aria-hidden="true">
-            <span class="diode" id="diodeUp">▲</span>
-            <span class="diode-lbl">1N914 ×2</span>
-            <span class="diode" id="diodeDn">▼</span>
-          </div>
-        </figure>
-        <figure class="lab">
-          <figcaption class="lab-tag"><i class="probe-dot"></i>OUT · after the diodes</figcaption>
-          <canvas class="viz" data-viz="scope" data-probe="clip" data-color="amber"></canvas>
-        </figure>
-      </div>
-      <div class="clip-console">
-        <div class="knob-slot" data-knob="drive" data-size="xl"></div>
-        <div class="equation">
-          <span class="eq-k">the whole pedal in one ratio</span>
-          <span class="eq-m">gain = 1 + <b>R<sub>drive</sub></b>/12k = <b id="eqGain">23×</b></span>
-          <span class="eq-note" id="eqNote">everything past ±0.6 V is folded into the shoulders</span>
-        </div>
-      </div>
-      <div class="parts" data-parts="clip"></div>
-    </div>
-  </section>
-
-  <!-- ================= CH 04 · TONE ================= -->
-  <section class="ch" id="ch-tone" data-ch="tone" data-node="tone" data-stage="tone">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">04</b> STAGE 3 · TONE <span class="stage-lamp" data-lamp="tone"><i></i>waiting for you</span></p>
-        <h2>The sieve</h2>
-        <p class="lede">Clipping manufactures brand-new high harmonics — sharp corners
-        <em>are</em> high frequencies — and some of them are fizzy trash. One resistor and
-        one capacitor run a race against time: slow wiggles pass, fast ones drain to
-        ground. The knob moves the line between <em>keeper</em> and <em>gone</em>.
-        Two parts. Place them.</p>
-      </header>
-      <div class="build">
-        <div class="build-bin" data-bin="tone" role="group" aria-label="Parts bin — tone stage"></div>
-        <figure class="lab build-board" data-schematic="tone">
-          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">R stands guard, C is the drain</span></figcaption>
-        </figure>
-        <div class="stage-now" data-now="tone" hidden></div>
-      </div>
-      <figure class="lab">
-        <figcaption class="lab-tag"><i class="probe-dot"></i>SPECTRUM · AFTER THE TONE STAGE <span class="lab-note">everything right of the corner is draining away</span></figcaption>
-        <canvas class="viz viz-tall" data-viz="spectrum" data-probe="tone"></canvas>
-      </figure>
-      <div class="ch-controls tone-console">
-        <div class="knob-slot" data-knob="tone" data-size="xl"></div>
-        <div class="equation">
-          <span class="eq-k">the corner, with a handle on it</span>
-          <span class="eq-m">f = 1/(2πRC) = <b id="eqTone">1.6 kHz</b></span>
-          <span class="eq-note">R is the knob · C is 22 nF · everything above f leaks to ground</span>
-        </div>
-      </div>
-      <div class="parts" data-parts="tone"></div>
-    </div>
-  </section>
-
-  <!-- ================= CH 05 · LEVEL ================= -->
-  <section class="ch" id="ch-level" data-ch="level" data-node="level" data-stage="level">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">05</b> STAGE 4 · LEVEL <span class="stage-lamp" data-lamp="level"><i></i>waiting for you</span></p>
-        <h2>The handshake</h2>
-        <p class="lede">One part left in the bin. The last pot divides the roar down to
-        taste and hands it to your amp. Place it, then do what players do:
-        <em>stomp it</em>. The dry whisper and the finished growl, one footswitch
-        apart — same wave underneath, taller, rounder, and missing exactly the fizz
-        you drained.</p>
-      </header>
-      <div class="build">
-        <div class="build-bin" data-bin="level" role="group" aria-label="Parts bin — level stage"></div>
-        <figure class="lab build-board" data-schematic="level">
-          <figcaption class="lab-tag">STAGE SCHEMATIC · SOLDER-FREE <span class="lab-note">one pot between you and the neighbours</span></figcaption>
-        </figure>
-        <div class="stage-now" data-now="level" hidden></div>
-      </div>
-      <figure class="lab">
-        <figcaption class="lab-tag"><i class="probe-dot"></i>A/B · <span class="ab-dry">dry input</span> vs <span class="ab-wet">output jack</span></figcaption>
-        <canvas class="viz viz-tall" data-viz="ab"></canvas>
-      </figure>
-      <div class="ch-controls level-console">
-        <div class="knob-slot" data-knob="level" data-size="xl"></div>
-        <button class="stomp-hero" id="bigStomp" aria-label="Bypass footswitch">
-          <i class="sh-led" id="bigStompLed"></i>
-          <span class="sh-cap"></span>
-          <span class="sh-lbl" id="bigStompLbl">ENGAGED — STOMP TO COMPARE</span>
-        </button>
-      </div>
-      <div class="parts" data-parts="level"></div>
-    </div>
-  </section>
-
-  <!-- ================= CH 06 · PLAYGROUND ================= -->
-  <section class="ch ch-play" id="ch-play" data-ch="play" data-node="out">
-    <div class="ch-inner">
-      <header class="ch-head">
-        <p class="kicker"><b class="ch-no">06</b> THE OUTPUT JACK</p>
-        <h2>Now abuse it</h2>
-        <p class="lede">The whole circuit, end to end — every knob live, every part you
-        placed. Click a probe point on the board to listen anywhere along the wire.
-        This is where understanding turns into taste.</p>
-      </header>
-      <figure class="lab build-board full-wrap">
-        <figcaption class="lab-tag">THE WHOLE CIRCUIT <span class="lab-note">click a probe ◉ to listen at that point</span></figcaption>
-        <div class="full-scroll" id="fullCircuit"></div>
-      </figure>
-      <div class="play-buildbar">
-        <span class="build-status" id="buildStatus"></span>
-        <button class="btn-ghost" id="autoBuildBtn">auto-build the rest ✦</button>
-        <button class="btn-ghost" id="resetBuildBtn">reset the build</button>
-      </div>
-      <div class="play-grid">
-        <div class="play-pedal" id="playPedal"></div>
-        <div class="play-bench">
-          <div class="probe-strip" id="probeStrip" role="group" aria-label="Probe point">
-            <button data-probe="in">IN</button>
-            <button data-probe="buffer">BUFFER</button>
-            <button data-probe="clip">CLIP</button>
-            <button data-probe="tone">TONE</button>
-            <button data-probe="out" class="on">OUT</button>
-          </div>
-          <figure class="lab">
-            <figcaption class="lab-tag"><i class="probe-dot"></i><span id="playProbeLbl">PROBE · OUTPUT JACK</span></figcaption>
-            <canvas class="viz viz-tall" data-viz="scope" data-probe="out" id="playScope"></canvas>
-          </figure>
-          <figure class="lab">
-            <figcaption class="lab-tag">SPECTRUM · SAME PROBE</figcaption>
-            <canvas class="viz" data-viz="spectrum" data-probe="out" id="playSpec"></canvas>
-          </figure>
-        </div>
-      </div>
-      <div class="tips" id="tips"></div>
-      <footer class="colophon">
-        <p><b>Design study 01</b> — the Green Screamer, alone on stage. The rest of the
-        pedal wall returns once this direction is signed off. The original workbench —
-        all twelve pedals, live guitar input, part-by-part building — still lives at
-        <a href="classic.html">the classic lab</a>.</p>
-      </footer>
-    </div>
-  </section>
-
-</main>
-
-<script type="module" src="js/xp/main.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
