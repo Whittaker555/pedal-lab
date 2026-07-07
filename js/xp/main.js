@@ -339,8 +339,12 @@ $$("[data-schematic]").forEach((host) => {
   const stage = stageById(host.dataset.schematic);
   if (stage) host.insertAdjacentHTML("beforeend", renderStrip(stage));
 });
+// the same full circuit twice: the overarching map up top (a live
+// progress chart + signpost) and the probeable board in the playground
 const fullHost = $("#fullCircuit");
-if (fullHost) fullHost.innerHTML = renderFullCircuit(PEDAL);
+const mapHost = $("#circuitMap");
+const circuitHosts = [mapHost, fullHost].filter(Boolean);
+circuitHosts.forEach((h) => (h.innerHTML = renderFullCircuit(PEDAL)));
 
 // the "now you hear it" reveals, straight from pedals.js
 $$(".stage-now").forEach((el) => {
@@ -384,17 +388,19 @@ function paintBoards() {
       builtStages: built,
     });
   });
-  if (fullHost) {
+  if (circuitHosts.length) {
     const firstUnplaced = PEDAL.stages.map(nextSlotOf).find(Boolean) || null;
-    paintSchematic(fullHost, {
-      placed,
-      hintId: firstUnplaced,
-      liveStages: state.stagesOn,
-      builtStages: built,
-    });
+    circuitHosts.forEach((host) =>
+      paintSchematic(host, {
+        placed,
+        hintId: firstUnplaced,
+        liveStages: state.stagesOn,
+        builtStages: built,
+      }));
+  }
+  if (fullHost)
     $$(".sch-probe", fullHost).forEach((p) =>
       p.classList.toggle("on", p.dataset.schprobe === state.probe));
-  }
 }
 
 function paintBuildBar() {
@@ -471,8 +477,8 @@ document.addEventListener("click", (e) => {
   if (chip) return activateSlot(chip.dataset.chip);
   const slot = e.target.closest(".slot[data-slot]");
   if (slot) {
-    // on the playground board, empty slots lead back to their chapter
-    if (slot.closest("#fullCircuit") && !placed.has(slot.dataset.slot)) {
+    // on the full boards (map + playground), empty slots lead to their chapter
+    if (slot.closest(".full-scroll") && !placed.has(slot.dataset.slot)) {
       const ch = $(`#ch-${slot.dataset.slotStage}`);
       if (ch) ch.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
@@ -480,7 +486,17 @@ document.addEventListener("click", (e) => {
     return activateSlot(slot.dataset.slot);
   }
   const probe = e.target.closest("[data-schprobe]");
-  if (probe) return setProbe(probe.dataset.schprobe);
+  if (probe) {
+    // on the map the probes are signposts — travel there; listening
+    // stations live in the playground
+    if (mapHost && mapHost.contains(probe)) {
+      const p = probe.dataset.schprobe;
+      const ch = $(`#${p === "in" ? "ch-input" : p === "out" ? "ch-play" : `ch-${p}`}`);
+      if (ch) ch.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    return setProbe(probe.dataset.schprobe);
+  }
   const auto = e.target.closest("[data-auto]");
   if (auto) return autoBuild([auto.dataset.auto]);
 });

@@ -659,6 +659,9 @@ svg text.dg-fam-t { fill: var(--grn-hi); font-family: var(--mono); font-size: 9.
 .build-board svg.sch { display: block; width: 100%; height: auto; }
 .full-scroll { overflow-x: auto; }
 .full-scroll svg.sch { min-width: 880px; }
+/* the map is an overview — the whole circuit stays in sight, never scrolls */
+.ch-map .full-scroll { overflow-x: visible; }
+.ch-map .full-scroll svg.sch { min-width: 0; }
 
 /* copper + silkscreen */
 .sch-trace { stroke: #77836f; stroke-width: 2; fill: none; }
