@@ -32,6 +32,15 @@ const CAMS = {
 const PEDAL_PARK = new THREE.Vector3(11, 0, -5);
 const PLATE_PARK = new THREE.Vector3(8.6, 0.06, -5.4);
 
+// On the shelf the pedal is a display piece: shrunk and stood on its
+// footswitch end so it reads like the books beside it (face to the room,
+// knobs up). On the bench it returns to full size, lying flat to work on.
+const PEDAL_SHELF_SCALE = 0.33;
+const PEDAL_SHELF_TILT = Math.PI / 2; // tip it upright about its long axis
+// enclosure is L=8.2 long; standing, its base is half that below centre,
+// so lift the origin to rest the footswitch end on the shelf surface (y=5.88)
+const PEDAL_SHELF_POS = new THREE.Vector3(-3.2, 5.88 + 4.1 * PEDAL_SHELF_SCALE, -11.1);
+
 export class PedalScene {
   constructor(canvas, stages, layout, refs) {
     this.canvas = canvas;
@@ -138,10 +147,10 @@ export class PedalScene {
     encShadow.position.y = 0.02;
     enc.group.add(encShadow);
     this.enclosure = enc;
-    enc.group.position.copy(SPOTS.pedalShelf);
-    enc.group.rotation.y = Math.PI / 2; // lies along the shelf
+    this.encShadow = encShadow;
     this.scene.add(enc.group);
     enc.group.userData.isPedal = true;
+    this._applyPedalPose("shelf"); // display pose: shrunk & upright
 
     this.sparkTex = glowTexture("#ffd27d");
     this.electronTex = glowTexture("#7dffa8");
@@ -305,16 +314,17 @@ export class PedalScene {
     const enc = this.enclosure.group;
     const from = enc.position.clone();
     const to = SPOTS.pedalBench;
-    const rot0 = enc.rotation.y;
+    const tilt0 = enc.rotation.x, s0 = enc.scale.x;
     const cam = this.goTo("pedal", 1400);
     await this.tween(1300, (k) => {
       enc.position.lerpVectors(from, to, k);
       enc.position.y += Math.sin(k * Math.PI) * 2.2; // carry arc
-      enc.rotation.y = rot0 * (1 - k) + 0.3 * Math.sin(k * Math.PI);
+      enc.rotation.x = tilt0 * (1 - k);              // lay it flat
+      enc.rotation.y = 0.3 * Math.sin(k * Math.PI);
+      enc.scale.setScalar(s0 + (1 - s0) * k);        // grow to full size
     }, EASE.inOut);
-    enc.rotation.y = 0;
+    this._applyPedalPose("bench");
     await cam;
-    this.pedalHome = "bench";
     this.controlsLocked = false;
   }
 
@@ -322,26 +332,41 @@ export class PedalScene {
     this.controlsLocked = true;
     const enc = this.enclosure.group;
     const from = enc.position.clone();
-    const rot0 = enc.rotation.y;
+    const s0 = enc.scale.x;
+    this.encShadow.visible = false; // lifted off the bench
     const cam = this.goTo("shelf", 1400);
     await this.tween(1300, (k) => {
-      enc.position.lerpVectors(from, SPOTS.pedalShelf, k);
+      enc.position.lerpVectors(from, PEDAL_SHELF_POS, k);
       enc.position.y += Math.sin(k * Math.PI) * 2.0;
-      enc.rotation.y = rot0 + (Math.PI / 2 - rot0) * k;
+      enc.rotation.x = PEDAL_SHELF_TILT * k;                     // stand it up
+      enc.rotation.y = 0.3 * Math.sin(k * Math.PI);
+      enc.scale.setScalar(s0 + (PEDAL_SHELF_SCALE - s0) * k);    // shrink to display size
     }, EASE.inOut);
+    this._applyPedalPose("shelf");
     await cam;
-    this.pedalHome = "shelf";
     this.controlsLocked = false;
   }
 
   // instant placement, for restoring saved state without animation
   restorePedal(where) {
+    this._applyPedalPose(where);
+  }
+
+  // set the pedal's transform for a given home. On the shelf it's the
+  // shrunk, upright display pose; on the bench/park it's full-size and flat.
+  _applyPedalPose(where) {
     const enc = this.enclosure.group;
     this.pedalHome = where;
-    enc.rotation.y = where === "shelf" ? Math.PI / 2 : 0;
-    if (where === "shelf") enc.position.copy(SPOTS.pedalShelf);
-    else if (where === "bench") enc.position.copy(SPOTS.pedalBench);
-    else if (where === "park") enc.position.copy(PEDAL_PARK);
+    if (where === "shelf") {
+      enc.position.copy(PEDAL_SHELF_POS);
+      enc.rotation.set(PEDAL_SHELF_TILT, 0, 0);
+      enc.scale.setScalar(PEDAL_SHELF_SCALE);
+    } else {
+      enc.position.copy(where === "park" ? PEDAL_PARK : SPOTS.pedalBench);
+      enc.rotation.set(0, 0, 0);
+      enc.scale.setScalar(1);
+    }
+    this.encShadow.visible = where !== "shelf"; // real shadow map covers the shelf
   }
 
   snapCamera(mode) {
@@ -548,8 +573,7 @@ export class PedalScene {
   // restore helpers for saved state
   restoreAssembled() {
     this.boardRig.visible = false;
-    this.enclosure.group.position.copy(
-      this.pedalHome === "shelf" ? SPOTS.pedalShelf : SPOTS.pedalBench);
+    this._applyPedalPose(this.pedalHome === "shelf" ? "shelf" : "bench");
   }
 
   restoreBuild(placedSlots) {

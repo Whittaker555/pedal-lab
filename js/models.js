@@ -20,7 +20,6 @@ export const PCB_TOP_Y = 0.42; // world y of the board's top surface
 // where things live on the bench / shelf
 export const SPOTS = {
   pedalBench: new THREE.Vector3(4.5, 0, 1.5),
-  pedalShelf: new THREE.Vector3(-3.2, 5.88, -10.6),
   bookShelf: new THREE.Vector3(2.3, 5.88, -11.35),
 };
 
@@ -865,11 +864,11 @@ export function buildShelf() {
     ctx.fillText("GREEN SCREAMER", 256, 250);
   });
   const homeSpot = new THREE.Mesh(
-    new THREE.PlaneGeometry(8.8, 4.9),
+    new THREE.PlaneGeometry(2.3, 1.2),
     new THREE.MeshBasicMaterial({ map: homeTex, transparent: true, depthWrite: false })
   );
   homeSpot.rotation.x = -Math.PI / 2;
-  homeSpot.position.set(-3.2, 5.895, -10.5);
+  homeSpot.position.set(-3.2, 5.895, -10.8); // small footprint under the upright pedal
   g.add(homeSpot);
 
   // the BASICS book — cover forward, leaning on the back panel
