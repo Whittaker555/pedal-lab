@@ -7,13 +7,6 @@
       "runtimeArgs": ["serve.mjs"],
       "port": 5247,
       "autoPort": true
-    },
-    {
-      "name": "green-screamer-3d",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["../green-screamer-3d/serve.mjs"],
-      "port": 5248,
-      "autoPort": true
     }
   ]
 }
