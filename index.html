@@ -29,16 +29,18 @@
 
     <div id="actionbar">
       <div class="act-group" data-for="shelf">
-        <span class="act-hint">click the pedal to take it down · click the book for the basics</span>
+        <button id="act-takedown" class="act-btn go">TAKE IT DOWN ↓</button>
+        <span class="act-hint">…or click the pedal on the shelf · the green book covers the basics</span>
       </div>
       <div class="act-group" data-for="bench">
         <button id="act-dismantle" class="act-btn danger">⤓ DISMANTLE</button>
-        <button id="act-shelve" class="act-btn">PUT ON SHELF</button>
+        <button id="act-shelve" class="act-btn">↥ PUT ON SHELF</button>
       </div>
       <div class="act-group" data-for="build">
         <button id="act-back" class="act-btn">◀ STEP BACK</button>
         <span id="build-step" class="act-step">STEP 0 / 11</span>
         <button id="act-fwd" class="act-btn">STEP FORWARD ▶</button>
+        <button id="act-skip" class="act-btn" title="Place the remaining parts for you and put the pedal back together on the bench">SKIP BUILD ⏭</button>
         <button id="act-assemble" class="act-btn go" hidden>ASSEMBLE THE PEDAL →</button>
       </div>
     </div>

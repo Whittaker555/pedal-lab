@@ -45,8 +45,10 @@ export class UI {
     this.onOpenDossier = null;
     this.onDismantle = null;
     this.onShelve = null;
+    this.onTakeDown = null;
     this.onStepBack = null;
     this.onStepForward = null;
+    this.onSkipBuild = null;
     this.onAssemble = null;
     this.onSettingsChange = null;
     this.onResetProgress = null;
@@ -126,10 +128,12 @@ export class UI {
 
   // ---------------- action bar ----------------
   _buildActionbar() {
+    $("#act-takedown").addEventListener("click", () => this.onTakeDown?.());
     $("#act-dismantle").addEventListener("click", () => this.onDismantle?.());
     $("#act-shelve").addEventListener("click", () => this.onShelve?.());
     $("#act-back").addEventListener("click", () => this.onStepBack?.());
     $("#act-fwd").addEventListener("click", () => this.onStepForward?.());
+    $("#act-skip").addEventListener("click", () => this.onSkipBuild?.());
     $("#act-assemble").addEventListener("click", () => this.onAssemble?.());
   }
 
@@ -144,6 +148,10 @@ export class UI {
     $("#act-back").disabled = !canBack;
     $("#act-fwd").disabled = !canFwd;
     $("#act-fwd").hidden = complete;
+    // the escape hatch: always offer a way out of the build until it's
+    // complete, at which point the celebratory ASSEMBLE takes its place
+    $("#act-skip").hidden = complete;
+    $("#act-skip").disabled = !canFwd;
     $("#act-assemble").hidden = !complete;
   }
 

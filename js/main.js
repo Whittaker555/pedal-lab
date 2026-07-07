@@ -217,7 +217,7 @@ async function takeDown() {
   scene.setLED(!state.bypassed);
   refreshKnobLocks();
   probe("out");
-  ui.toast("On the bench. Play it — or press DISMANTLE to see inside.");
+  ui.toast("On the bench. Play it, probe any stage up top, or DISMANTLE to see inside.");
   state.busy = false;
   save();
 }
@@ -264,6 +264,34 @@ async function dismantle() {
   probe("in");
   ui.toast("Stripped to the bare board. Rebuild it in signal order — the highlighted card is next.");
   save();
+}
+
+// the build's escape hatch: fill in whatever parts are left (instantly,
+// bringing each completed stage online) and put the pedal back together,
+// so you're never stranded mid-build with no way back to the bench/shelf.
+async function finishBuild() {
+  if (state.busy || state.mode !== "build" || state.step >= TOTAL) return;
+  ui.closeDossier();
+  while (state.step < TOTAL) {
+    const slot = ALL_SLOTS[state.step];
+    scene.placePartInstant(slot);
+    state.step += 1;
+    if (slot.knob) {
+      ui.unlockKnob(slot.knob);
+      applyKnob(slot.knob, state.knobs[slot.knob]);
+    }
+    const st = stageOfSlot(slot.id);
+    if (stageIsLive(st)) {
+      audio.enableStage(st.id);
+      scene.setStageLive(st.id);
+    }
+  }
+  scene.clearGhost();
+  refreshStepper();
+  refreshTray();
+  refreshKnobLocks();
+  ui.toast("Placed the rest for you — putting it back together.");
+  await assemble();
 }
 
 async function assemble() {
@@ -348,7 +376,9 @@ ui.onStart = async () => {
 ui.onPickPart = (slotId) => placeNext(slotId);
 ui.onStepForward = () => placeNext();
 ui.onStepBack = stepBack;
+ui.onSkipBuild = finishBuild;
 ui.onAssemble = assemble;
+ui.onTakeDown = takeDown;
 ui.onDismantle = dismantle;
 ui.onShelve = shelve;
 ui.onOpenDossier = (id) => ui.openDossier(slotById(id));
@@ -394,6 +424,25 @@ scene.onFootswitch = toggleBypass;
 scene.onKnob = (id, dv) => applyKnob(id, state.knobs[id] + dv);
 scene.onPedalClick = takeDown;
 scene.onBookClick = () => ui.openBasics();
+
+// ---------------- keyboard ----------------
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    // close the topmost overlay, outermost first
+    if (!document.querySelector("#settings-modal").hidden) ui.closeSettings();
+    else if (!document.querySelector("#basics-modal").hidden) ui.closeBasics();
+    else if (!ui.dossier.hidden) ui.closeDossier();
+    return;
+  }
+  // don't hijack arrows while typing in a control or a modal is open
+  if (e.target instanceof HTMLInputElement) return;
+  if (!document.querySelector("#settings-modal").hidden ||
+      !document.querySelector("#basics-modal").hidden) return;
+  if (state.mode === "build" && !state.busy) {
+    if (e.key === "ArrowRight") { e.preventDefault(); placeNext(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepBack(); }
+  }
+});
 
 // resume hint on the intro screen
 if (saved) ui.setIntro(true);

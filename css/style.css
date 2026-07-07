@@ -678,6 +678,9 @@ body::before {
 .act-group {
   display: none;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 32px);
   gap: 10px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -735,7 +738,8 @@ body[data-mode="shelf"] #stepper,
 body[data-mode="shelf"] #source-switch,
 body[data-mode="shelf"] #bypass,
 body[data-mode="shelf"] #dock { display: none; }
-body[data-mode="bench"] #stepper,
+/* bench keeps the stepper (now a live probe selector) but drops the
+   parts tray — the pedal is whole, there's nothing left to place */
 body[data-mode="bench"] #tray { display: none; }
 
 /* ============ safety bar ============ */
