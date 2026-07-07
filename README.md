@@ -5,10 +5,6 @@ work, built around one pedal: the Green Screamer, a soft-clipping overdrive.
 Take it off the bookshelf, dismantle it, and rebuild it component by
 component while the real circuit comes alive in Web Audio.
 
-The original 2D multi-pedal workbench this project grew out of lives on
-as [Whittaker555/stompbox-lab](https://github.com/Whittaker555/stompbox-lab),
-deployed alongside this app at `/classic/` on the same site.
-
 ## Running it
 
 Zero dependencies, no build step:
@@ -86,13 +82,10 @@ served through CloudFront (HTTPS, which the DI-input feature needs on a
 non-localhost origin). Every push to `main` triggers
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which
 assumes an AWS role via GitHub OIDC (no stored keys), syncs the site to
-S3 and invalidates the CloudFront cache. The pipeline never touches the
-`classic/` prefix — that's owned by the stompbox-lab repo's own
-pipeline, deploying into the same bucket with a role that can only
-write under `classic/`.
+S3 and invalidates the CloudFront cache.
 
 All the infrastructure — bucket, distribution, the directory-index
-viewer function, and both deploy roles — is described in
+viewer function, and the deploy role — is described in
 [infra/stack.yml](infra/stack.yml) and can be recreated with:
 
 ```
