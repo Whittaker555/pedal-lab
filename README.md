@@ -34,6 +34,30 @@ node serve.mjs
 
 Then open http://localhost:5247.
 
+## Hosting & deploys
+
+The site is hosted on AWS as plain static files: a private S3 bucket
+served through CloudFront (HTTPS, which the live-input feature needs on
+a non-localhost origin). Every push to `main` triggers
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml), which
+assumes an AWS role via GitHub OIDC (no stored keys), syncs the site to
+S3 and invalidates the CloudFront cache.
+
+All the infrastructure is described in
+[infra/stack.yml](infra/stack.yml) and can be recreated with:
+
+```
+aws cloudformation deploy \
+  --template-file infra/stack.yml \
+  --stack-name pedal-lab \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --region eu-west-2
+```
+
+The workflow reads four GitHub repo variables taken from the stack's
+outputs: `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `S3_BUCKET` and
+`CLOUDFRONT_DISTRIBUTION_ID`.
+
 ## How it works
 
 - **Pedal wall (shelf view)** — browse pedals grouped by family (Boost &
