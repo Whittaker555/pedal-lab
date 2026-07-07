@@ -31,7 +31,7 @@ const state = {
   mode: saved?.mode ?? "shelf",     // shelf | bench | build
   step: saved?.step ?? TOTAL,       // parts placed (fresh pedal = fully built)
   knobs: saved?.knobs ?? Object.fromEntries(PEDAL.knobs.map((k) => [k.id, k.value])),
-  source: saved?.source ?? "riff",
+  source: "mute",                   // always open muted; the visitor turns sound on
   bypassed: saved?.bypassed ?? false,
   probe: "in",
   busy: false,
@@ -51,7 +51,6 @@ function save() {
       mode: state.mode,
       step: state.step,
       knobs: state.knobs,
-      source: state.source,
       bypassed: state.bypassed,
       settings: audio.settings,
     }));
@@ -360,13 +359,7 @@ function restore() {
 // ---------------- wiring ----------------
 ui.onStart = async () => {
   await audio.start();
-  try {
-    await audio.setSource(state.source);
-  } catch {
-    state.source = "riff";
-    await audio.setSource("riff");
-  }
-  ui.setSourceUI(state.source);
+  await audio.setSource("mute"); // always open muted; the visitor turns sound on
   restore();
   if (state.mode === "shelf") {
     ui.toast("The workshop. Click the pedal to take it down; the green book covers the basics.");

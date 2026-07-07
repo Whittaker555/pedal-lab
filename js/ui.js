@@ -96,7 +96,7 @@ export class UI {
       ["tone", "TEST TONE"], ["pluck", "PLUCK"], ["riff", "RIFF"],
       ["di", "DI IN"], ["mute", "MUTE"],
     ]) {
-      const b = el("button", "seg-btn" + (id === "riff" ? " on" : ""), lbl);
+      const b = el("button", "seg-btn" + (id === "mute" ? " on" : ""), lbl);
       b.dataset.src = id;
       b.addEventListener("click", () => this.onSource?.(id));
       seg.append(b);
