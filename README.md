@@ -1,24 +1,13 @@
-# Pedal Lab
+# Green Screamer 3D — Circuit Lab
 
-Two browser-based, dependency-free labs for learning how guitar pedals
-work, deployed together as one static site:
+An interactive **3D educational tool** for understanding how guitar pedals
+work, built around one pedal: the Green Screamer, a soft-clipping overdrive.
+Take it off the bookshelf, dismantle it, and rebuild it component by
+component while the real circuit comes alive in Web Audio.
 
-- **`/` — Green Screamer 3D · Circuit Lab.** An interactive 3D tool built
-  around one pedal, the Green Screamer soft-clipping overdrive. Take it
-  off the bookshelf, play it, dismantle it down to bare copper, and
-  rebuild it component by component while the real circuit comes alive
-  in Web Audio. Component placement and copper routing follow the actual
-  simplified netlist; five gold test points feed a phosphor oscilloscope;
-  part dossiers and the PEDAL BASICS book teach the theory. All 3D models
-  are procedural Three.js primitives — no downloaded assets.
-- **`/classic/` — the original Stompbox Lab.** A multi-pedal workbench:
-  pick a pedal off the wall, place its parts on a virtual board in signal
-  order, and hear each stage drop into the live audio as you build it,
-  with probeable oscilloscopes at every stage. Includes a live-input mode
-  that runs your own guitar through the pedal you're building.
-
-Both save progress to `localStorage`. No electronics background needed,
-no soldering, nothing to install.
+The original 2D multi-pedal workbench this project grew out of lives on
+as [Whittaker555/stompbox-lab](https://github.com/Whittaker555/stompbox-lab),
+deployed alongside this app at `/classic/` on the same site.
 
 ## Running it
 
@@ -28,21 +17,82 @@ Zero dependencies, no build step:
 node serve.mjs
 ```
 
-Then open http://localhost:5247 (the 3D lab) or
-http://localhost:5247/classic/ (the classic workbench).
+Then open http://localhost:5247 (Chrome/Edge/Firefox, desktop recommended).
+
+## The flow
+
+- **The shelf** — the pedal sits on a bookshelf next to a reference book.
+  Click the pedal to take it down to the workbench.
+- **The bench** — play the assembled pedal: drag its knobs in 3D, stomp the
+  footswitch for true bypass.
+- **Dismantle** — the pedal flips over, the bottom plate unscrews, the
+  board slides out, every part lifts off, and you're
+  left with bare copper. Rebuild it in signal order, one component at a
+  time, with **STEP FORWARD / STEP BACK** (or click the highlighted tray
+  card). Each stage crossfades into the audio path the moment its last part
+  lands — and back out if you step backwards past it.
+- **Assemble** — board into the shell, plate on, screws in, LED on.
+- Progress, knob positions and settings **save to localStorage**
+  automatically; the intro offers to resume where you left off.
+
+## The board is real
+
+Component placement and copper routing follow the actual simplified
+netlist: bias resistors stand rail-to-rail, the feedback network routes
+under the DIP-8 and around the chip, and where two nets genuinely must
+cross on a single-sided board, silkscreened jumper wires (J1, J2) hop one
+over the other — the honest vintage solution. Animated current markers
+ride the live traces, including a separate flock on the feedback loop.
+
+## Instruments
+
+- **Probing** — five gold test points (TP1–TP5) on the main signal path.
+  Click one (or a probe chip in the scope panel) and the phosphor
+  oscilloscope taps that point. With the test tone playing, TP3 shows the
+  clip stage's peaks stopping at ~0.6 V — the diode threshold the dossiers
+  teach.
+- **Sources** — test tone (C3 sine), a Karplus–Strong pluck, a looping
+  riff, **DI IN** (your own instrument via `getUserMedia`, browser
+  processing disabled), or mute.
+- **Amp sim** — an optional speaker-cab EQ on the monitor path (settings),
+  because a raw pedal into full-range speakers sounds harsher than into a
+  guitar amp.
+
+## Audio safety
+
+All tunable or removable in **settings**:
+
+- a brick-wall limiter before the speakers,
+- an auto-cut watchdog that mutes fast if the output runs away
+  (threshold adjustable), with one-click restore,
+- master volume and DI input trim.
+
+## Learning
+
+- **Part dossiers** — click any part (board or tray): its job, what the
+  electricity is physically doing (animated diagrams), why its exact
+  value, and what breaks without it.
+- **PEDAL BASICS** — the book on the shelf: voltage & current, dividers,
+  filter circuits (what low-pass and high-pass actually look like),
+  buffers & impedance, op-amp feedback, and clipping — each chapter
+  cross-referenced to where the idea appears on this board.
+
+More pedals will join the shelf later; the placard is already up.
 
 ## Hosting & deploys
 
 The site is hosted on AWS as plain static files: a private S3 bucket
-served through CloudFront (HTTPS, which the live-input feature needs on
-a non-localhost origin). Every push to `main` triggers
+served through CloudFront (HTTPS, which the DI-input feature needs on a
+non-localhost origin). Every push to `main` triggers
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which
 assumes an AWS role via GitHub OIDC (no stored keys), syncs the site to
-S3 and invalidates the CloudFront cache. A CloudFront viewer-request
-function resolves directory URLs like `/classic/` to their
-`index.html`.
+S3 and invalidates the CloudFront cache. The pipeline never touches the
+`classic/` prefix — that's owned by the stompbox-lab repo's own
+pipeline, deploying into the same bucket with a role that can only
+write under `classic/`.
 
-All the infrastructure is described in
+All the infrastructure — bucket, distribution, the directory-index
+viewer function, and both deploy roles — is described in
 [infra/stack.yml](infra/stack.yml) and can be recreated with:
 
 ```
@@ -59,13 +109,10 @@ outputs: `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN`, `S3_BUCKET` and
 
 ## Code layout
 
-The 3D lab lives at the repo root (it began life as the sibling
-`green-screamer-3d` repo and was folded in here to deploy):
-
 | File | Responsibility |
 |---|---|
 | [index.html](index.html) | Shell / overlay scaffold |
-| [serve.mjs](serve.mjs) | Dependency-free static server for both apps |
+| [serve.mjs](serve.mjs) | Dependency-free static server |
 | [js/main.js](js/main.js) | State machine (shelf/bench/build), persistence |
 | [js/content.js](js/content.js) | All content + the board netlist (pads, traces, jumpers, test points) |
 | [js/models.js](js/models.js) | Procedural low-poly meshes: board, enclosure, shelf, bench props |
@@ -76,21 +123,5 @@ The 3D lab lives at the repo root (it began life as the sibling
 | [js/diagrams.js](js/diagrams.js) | Animated SVG electricity diagrams |
 | [vendor/three.module.js](vendor/three.module.js) | Three.js r160 (vendored) |
 
-The classic lab is fully self-contained under
-[classic/](classic/) with the same structure it always had
-(`classic/index.html`, `classic/js/`, `classic/css/`). The two apps
-share no code — same audio ideas, independent implementations.
-
-## Playing your own guitar through it
-
-Both labs can run a real instrument through the circuit (`DI IN` in the
-3D lab's source switch, `live` in the classic one), opening your audio
-input raw — echo cancellation, noise suppression and auto gain disabled,
-because browser voice processing eats a guitar signal alive. The device
-is released when you stop the transport; there is no hot mic at rest.
-
-- **Wear headphones** — speakers feed straight back into your pickups.
-- Live input needs a secure origin: `http://localhost` or the deployed
-  HTTPS site both qualify.
-- For lowest latency, prefer Chrome/Edge with a class-compliant audio
-  interface.
+All 3D models are generated procedurally from Three.js primitives —
+no downloaded assets, nothing to license.

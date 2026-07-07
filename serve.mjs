@@ -1,4 +1,4 @@
-// Tiny static server for the pedal lab — no dependencies, no cache.
+// Tiny static server for the Green Screamer 3D Circuit Lab — no dependencies, no cache.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -21,7 +21,7 @@ const MIME = {
 createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
-    // directory URLs: /classic → /classic/ → classic/index.html
+    // directory URLs: /foo → /foo/ → foo/index.html
     // (mirrors the CloudFront viewer-request function in infra/stack.yml)
     if (!path.endsWith("/") && !path.split("/").pop().includes(".")) {
       res.writeHead(301, { location: path + "/" });
@@ -40,4 +40,4 @@ createServer(async (req, res) => {
     res.writeHead(404, { "content-type": "text/plain" });
     res.end("not found");
   }
-}).listen(PORT, () => console.log(`pedal-lab → http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`green-screamer 3d → http://localhost:${PORT}`));

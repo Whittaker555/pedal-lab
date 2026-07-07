@@ -1,2 +1,17 @@
+# macOS
 .DS_Store
+
+# Logs
+*.log
+
+# Node (none expected — this project is dependency-free — but defensive)
+node_modules/
+npm-debug.log*
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# Machine-local Claude Code settings
 .claude/settings.local.json
