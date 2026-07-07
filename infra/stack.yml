@@ -9,6 +9,10 @@ Parameters:
     Type: String
     Default: Whittaker555/pedal-lab
     Description: GitHub org/repo allowed to deploy via OIDC.
+  ClassicGitHubRepo:
+    Type: String
+    Default: Whittaker555/stompbox-lab
+    Description: GitHub org/repo of the classic lab, deploying under classic/.
   DeployBranch:
     Type: String
     Default: main
@@ -169,6 +173,48 @@ Resources:
                 Action: cloudfront:CreateInvalidation
                 Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
+  # The classic Stompbox Lab deploys from its own repo, but only into
+  # the classic/ prefix of the same bucket.
+  ClassicDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: stompbox-lab-deploy
+      Description: Assumed by the stompbox-lab GitHub Actions pipeline via OIDC.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub "repo:${ClassicGitHubRepo}:ref:refs/heads/${DeployBranch}"
+      Policies:
+        - PolicyName: deploy-classic
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SyncList
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt SiteBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix: ["classic", "classic/*"]
+              - Sid: SyncObjects
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub "${SiteBucket.Arn}/classic/*"
+              - Sid: Invalidate
+                Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
 Outputs:
   SiteURL:
     Description: Public URL of the site.
@@ -182,3 +228,6 @@ Outputs:
   DeployRoleArn:
     Description: Role the pipeline assumes.
     Value: !GetAtt DeployRole.Arn
+  ClassicDeployRoleArn:
+    Description: Role the classic lab's pipeline assumes.
+    Value: !GetAtt ClassicDeployRole.Arn
