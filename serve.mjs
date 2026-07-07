@@ -21,6 +21,12 @@ const MIME = {
 createServer(async (req, res) => {
   try {
     let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    // directory URLs: /classic → /classic/ → classic/index.html
+    // (mirrors the CloudFront viewer-request function in infra/stack.yml)
+    if (!path.endsWith("/") && !path.split("/").pop().includes(".")) {
+      res.writeHead(301, { location: path + "/" });
+      return res.end();
+    }
     if (path.endsWith("/")) path += "index.html";
     const file = normalize(join(ROOT, path));
     if (!file.startsWith(ROOT)) throw new Error("nope");
